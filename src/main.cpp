@@ -16,10 +16,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 	SDL_Init(SDL_INIT_VIDEO);
 	window = SDL_CreateWindow("Cuddly-Guacamole", 1280, 720, SDL_WINDOW_RESIZABLE);
 
-	SDL_PropertiesID props = SDL_GetWindowProperties(window);
-	HWND h_wnd = (HWND)SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
-
-	Renderer_Create(h_wnd);
+	Renderer_Create(window);
 
 	SDL_ShowWindow(window);
 
