@@ -33,34 +33,39 @@ void GUI_Render()
 		ImGui::EndMainMenuBar();
 	}
 
-	if (ImGui::Begin("Node Editor"))
+	if (ImGui::Begin("Awesome Panel"))
 	{
-		ImNodes::BeginNodeEditor();
-
-		//SceneGraph_Display();
-
-		if (ImNodes::IsEditorHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
-		{
-			ImGui::OpenPopup("NodesTypes");
-		}
-
-		if (ImGui::BeginPopup("NodesTypes"))
-		{
-			if (ImGui::Selectable("Basic Shapes"))
-			{
-				//SceneGraph_AddBasicShapeNode(ImGui::GetMousePos());
-			}
-			if (ImGui::Selectable("GLTF"))
-			{
-				//SceneGraph_AddGLTFNode(ImGui::GetMousePos());
-			}
-
-			ImGui::EndPopup();
-		}
-		ImNodes::EndNodeEditor();
-
 		ImGui::End();
 	}
+
+	//if (ImGui::Begin("Node Editor"))
+	//{
+	//	ImNodes::BeginNodeEditor();
+
+	//	//SceneGraph_Display();
+
+	//	if (ImNodes::IsEditorHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
+	//	{
+	//		ImGui::OpenPopup("NodesTypes");
+	//	}
+
+	//	if (ImGui::BeginPopup("NodesTypes"))
+	//	{
+	//		if (ImGui::Selectable("Basic Shapes"))
+	//		{
+	//			//SceneGraph_AddBasicShapeNode(ImGui::GetMousePos());
+	//		}
+	//		if (ImGui::Selectable("GLTF"))
+	//		{
+	//			//SceneGraph_AddGLTFNode(ImGui::GetMousePos());
+	//		}
+
+	//		ImGui::EndPopup();
+	//	}
+	//	ImNodes::EndNodeEditor();
+
+	//	ImGui::End();
+	//}
 
 	ImGui::EndFrame();
 	ImGui::Render();
