@@ -1,7 +1,5 @@
 #pragma once
 
-struct ID3D12CommandQueue;
-
 void FrameObjects_Create(ID3D12Device17* device, UINT max_frames_in_flight);
 ID3D12CommandAllocator* FrameObjects_GetCommandAllocator();
 ID3D12GraphicsCommandList13* FrameObjects_GetCommandList();
