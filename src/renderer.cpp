@@ -1,6 +1,7 @@
 #include "renderer.hpp"
 
 #include <d3dx12.h>
+//#include <d3d12.h>
 #include <dxgi1_6.h>
 #include <wrl.h>
 #include <cstdio>
@@ -23,6 +24,11 @@ ComPtr<IDXGISwapChain4> swapchain4;
 ComPtr<ID3D12Device17> device17;
 ComPtr<ID3D12DescriptorHeap> rtv_desc_heap;
 std::vector<ComPtr<ID3D12Resource3>> back_buffers3;
+ComPtr<ID3D12CommandAllocator> direct_command_allocator;
+ComPtr<ID3D12GraphicsCommandList13> direct_command_list;
+ComPtr<ID3D12Fence1> direct_queue_fence1;
+HANDLE direct_fence_event;
+UINT64 direct_fence_value = 1;
 
 FLOAT _width = 1280;
 FLOAT _height = 720;
@@ -162,11 +168,11 @@ void Renderer_Create(HWND h_wnd)
 	ComPtr<IDXGISwapChain1> swapchain1;
 	DX_CHECK("create swapchain", dxgi_factory7->CreateSwapChainForHwnd(direct_command_queue1.Get(), h_wnd, &swapchain_desc1, &swapchain_fullscreen_desc, nullptr, &swapchain1));
 	DX_CHECK("no alt enter", dxgi_factory7->MakeWindowAssociation(h_wnd, DXGI_MWA_NO_ALT_ENTER));
-	DX_CHECK("swapchain1 to swapchain4", swapchain1.As(&swapchain4));
+	DX_CHECK("swapchain1 to swapchain4", swapchain1->QueryInterface(IID_PPV_ARGS(&swapchain4)));
 
 	const D3D12_DESCRIPTOR_HEAP_DESC desc_heap_desc = {
 		.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
-		.NumDescriptors = 2,
+		.NumDescriptors = swapchain_desc1.BufferCount,
 	};
 	DX_CHECK("create rtv desc heap", device17->CreateDescriptorHeap(&desc_heap_desc, IID_PPV_ARGS(&rtv_desc_heap)));
 
@@ -183,12 +189,17 @@ void Renderer_Create(HWND h_wnd)
 		rtv_desc_hnd.ptr += rtv_desc_size;
 		back_buffers3.push_back(back_buffer);
 	}
+
+	DX_CHECK("create direct command allocator", device17->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&direct_command_allocator)));
+	DX_CHECK("create command list", device17->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&direct_command_list)));
+	DX_CHECK("create direct queue fence", device17->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&direct_queue_fence1)));
+	direct_fence_event = CreateEventA(nullptr, FALSE, FALSE, nullptr);
 }
 
-void Renderer_Event(SDL_Event* event)
-{
-	//GUI_Event(event);
-}
+//void Renderer_Event(SDL_Event* event)
+//{
+//	//GUI_Event(event);
+//}
 
 void Renderer_OnWindowResized(int width, int height)
 {
@@ -231,6 +242,37 @@ void Renderer_Render()
 	//GUI_Render();
 
 	//DX_CHECK("swapchain present", swapchain->Present(1, 0));
+
+	DX_CHECK("reset direct command allocator", direct_command_allocator->Reset());
+	DX_CHECK("reset direct command list", direct_command_list->Reset(direct_command_allocator.Get(), nullptr));
+
+	UINT frame_index = swapchain4->GetCurrentBackBufferIndex();
+
+	CD3DX12_RESOURCE_BARRIER present_to_rtv = CD3DX12_RESOURCE_BARRIER::Transition(back_buffers3.at(frame_index).Get(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
+	direct_command_list->ResourceBarrier(1, &present_to_rtv);
+
+	const FLOAT clear_color[4] = { static_cast<FLOAT>(rand()) / static_cast<FLOAT>(RAND_MAX), static_cast<FLOAT>(rand()) / static_cast<FLOAT>(RAND_MAX), static_cast<FLOAT>(rand()) / static_cast<FLOAT>(RAND_MAX), 1 };
+	const D3D12_RECT rect = {
+		.right = static_cast<LONG>(_width),
+		.bottom = static_cast<LONG>(_height),
+	};
+
+	direct_command_list->ClearRenderTargetView(CD3DX12_CPU_DESCRIPTOR_HANDLE(rtv_desc_heap->GetCPUDescriptorHandleForHeapStart(), device17->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV) * frame_index), clear_color, 1, &rect);
+	CD3DX12_RESOURCE_BARRIER rtv_to_present = CD3DX12_RESOURCE_BARRIER::Transition(back_buffers3.at(frame_index).Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+	direct_command_list->ResourceBarrier(1, &rtv_to_present);
+	DX_CHECK("direct command list close", direct_command_list->Close());
+
+	ID3D12CommandList* command_lists[] = { direct_command_list.Get() };
+	direct_command_queue1->ExecuteCommandLists(_countof(command_lists), command_lists);
+
+	DX_CHECK("present", swapchain4->Present(1, 0));
+
+	DX_CHECK("direct queue signal", direct_command_queue1->Signal(direct_queue_fence1.Get(), direct_fence_value));
+
+	direct_queue_fence1->SetEventOnCompletion(direct_fence_value, direct_fence_event);
+	++direct_fence_value;
+
+	WaitForSingleObject(direct_fence_event, UINT32_MAX);
 }
 
 void Renderer_Destroy()

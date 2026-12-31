@@ -4,6 +4,7 @@
 //#include <SDL3/SDL_video.h>
 
 #include <Windows.h>
+#include <Windowsx.h>
 #include <cstdio>
 
 #include "renderer.hpp"
@@ -73,14 +74,24 @@ LRESULT WndProc(HWND h_wnd, UINT msg, WPARAM w_param, LPARAM l_param)
 		PostQuitMessage(0);
 		break;
 
+	case WM_MOUSEMOVE:
+		printf("%d %d %d %d %d\n", GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param), w_param & MK_LBUTTON, w_param & MK_MBUTTON, w_param & MK_RBUTTON);
+		break;
+
 	case WM_PAINT:
+		printf("WM_PAINT\n");
+		Renderer_Render();
+		break;
+
+	case WM_SIZE:
+		printf("%d %d\n", LOWORD(l_param), HIWORD(l_param));
 		break;
 
 	default:
 		return DefWindowProcA(h_wnd, msg, w_param, l_param);
 	}
 
-	return 0;
+	return TRUE;
 }
 
 int main(int argc, char** argv)
@@ -92,7 +103,7 @@ int main(int argc, char** argv)
 		.lpfnWndProc = WndProc,
 		.hInstance = h_instance,
 		.hIcon = nullptr,
-		.hCursor = LoadCursorA(h_instance, MAKEINTRESOURCEA(32512)),
+		.hCursor = nullptr,
 		.lpszClassName = "Cuddly-Guacamole"
 	};
 
@@ -121,7 +132,7 @@ int main(int argc, char** argv)
 		TranslateMessage(&msg);
 		DispatchMessageA(&msg);
 	}
-	
+
 	DestroyWindow(h_wnd);
 	UnregisterClassA(wc.lpszClassName, h_instance);
 
