@@ -11,6 +11,7 @@
 #include <imgui_impl_dx12.h>
 
 #include "gui.hpp"
+#include "frame_objects.hpp"
 
 using Microsoft::WRL::ComPtr;
 
@@ -25,11 +26,6 @@ ComPtr<IDXGISwapChain4> swapchain;
 ComPtr<ID3D12Device17> device;
 ComPtr<ID3D12DescriptorHeap> rtv_desc_heap;
 std::vector<ComPtr<ID3D12Resource3>> back_buffers;
-ComPtr<ID3D12CommandAllocator> direct_command_allocator;
-ComPtr<ID3D12GraphicsCommandList13> direct_command_list;
-ComPtr<ID3D12Fence1> direct_queue_fence;
-HANDLE direct_fence_event;
-UINT64 direct_fence_value;
 
 FLOAT _width = 1280;
 FLOAT _height = 720;
@@ -57,12 +53,12 @@ void Renderer_Create(HWND h_wnd)
 
 	HRESULT result = 0;
 
-	DX_CHECK_TEST(CreateDXGIFactory2(debug_flags, IID_PPV_ARGS(&dxgi_factory)));
-	DX_CHECK_TEST(dxgi_factory->EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&dxgi_adapter)));
+	DX_CHECK(CreateDXGIFactory2(debug_flags, IID_PPV_ARGS(&dxgi_factory)));
+	DX_CHECK(dxgi_factory->EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&dxgi_adapter)));
 
 	if (SUCCEEDED(D3D12CreateDevice(dxgi_adapter.Get(), D3D_FEATURE_LEVEL_11_0, __uuidof(ID3D12Device14), nullptr)))
 	{
-		DX_CHECK_TEST(D3D12CreateDevice(dxgi_adapter.Get(), D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&device)));
+		DX_CHECK(D3D12CreateDevice(dxgi_adapter.Get(), D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&device)));
 	}
 
 #ifdef _DEBUG
@@ -78,12 +74,12 @@ void Renderer_Create(HWND h_wnd)
 		.Type = D3D12_COMMAND_LIST_TYPE_DIRECT,
 	};
 
-	DX_CHECK_TEST(device->CreateCommandQueue1(&command_queue_desc, creator_id, IID_PPV_ARGS(&direct_command_queue1)));
+	DX_CHECK(device->CreateCommandQueue1(&command_queue_desc, creator_id, IID_PPV_ARGS(&direct_command_queue1)));
 
 	UINT swapchain_flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
 
 	BOOL is_tearing_supported = FALSE;
-	DX_CHECK_TEST(dxgi_factory->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &is_tearing_supported, sizeof(is_tearing_supported)));
+	DX_CHECK(dxgi_factory->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &is_tearing_supported, sizeof(is_tearing_supported)));
 
 	if (is_tearing_supported)
 	{
@@ -116,15 +112,15 @@ void Renderer_Create(HWND h_wnd)
 	};
 
 	ComPtr<IDXGISwapChain1> swapchain1;
-	DX_CHECK_TEST(dxgi_factory->CreateSwapChainForHwnd(direct_command_queue1.Get(), h_wnd, &swapchain_desc1, &swapchain_fullscreen_desc, nullptr, &swapchain1));
-	DX_CHECK_TEST(dxgi_factory->MakeWindowAssociation(h_wnd, DXGI_MWA_NO_ALT_ENTER));
-	DX_CHECK_TEST(swapchain1->QueryInterface(IID_PPV_ARGS(&swapchain)));
+	DX_CHECK(dxgi_factory->CreateSwapChainForHwnd(direct_command_queue1.Get(), h_wnd, &swapchain_desc1, &swapchain_fullscreen_desc, nullptr, &swapchain1));
+	DX_CHECK(dxgi_factory->MakeWindowAssociation(h_wnd, DXGI_MWA_NO_ALT_ENTER));
+	DX_CHECK(swapchain1->QueryInterface(IID_PPV_ARGS(&swapchain)));
 
 	const D3D12_DESCRIPTOR_HEAP_DESC desc_heap_desc = {
 		.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
 		.NumDescriptors = swapchain_desc1.BufferCount,
 	};
-	DX_CHECK_TEST(device->CreateDescriptorHeap(&desc_heap_desc, IID_PPV_ARGS(&rtv_desc_heap)));
+	DX_CHECK(device->CreateDescriptorHeap(&desc_heap_desc, IID_PPV_ARGS(&rtv_desc_heap)));
 
 	UINT rtv_desc_size = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 	D3D12_CPU_DESCRIPTOR_HANDLE rtv_desc_hnd = rtv_desc_heap->GetCPUDescriptorHandleForHeapStart();
@@ -132,7 +128,7 @@ void Renderer_Create(HWND h_wnd)
 	for (UINT i = 0; i < swapchain_desc1.BufferCount; ++i)
 	{
 		ComPtr<ID3D12Resource3> back_buffer;
-		DX_CHECK_TEST(swapchain->GetBuffer(i, IID_PPV_ARGS(&back_buffer)));
+		DX_CHECK(swapchain->GetBuffer(i, IID_PPV_ARGS(&back_buffer)));
 
 		device->CreateRenderTargetView(back_buffer.Get(), nullptr, rtv_desc_hnd);
 
@@ -140,10 +136,7 @@ void Renderer_Create(HWND h_wnd)
 		back_buffers.push_back(back_buffer);
 	}
 
-	DX_CHECK_TEST(device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&direct_command_allocator)));
-	DX_CHECK_TEST(device->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&direct_command_list)));
-	DX_CHECK_TEST(device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&direct_queue_fence)));
-	direct_fence_event = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+	FrameObjects_Create(device.Get(), swapchain_desc1.BufferCount + 10);
 
 	GUI_Create(h_wnd, device.Get(), direct_command_queue1.Get(), swapchain_desc1.BufferCount);
 }
@@ -160,13 +153,15 @@ void Renderer_Render()
 {
 	HRESULT result = 0;
 
-	DX_CHECK_TEST(direct_command_allocator->Reset());
-	DX_CHECK_TEST(direct_command_list->Reset(direct_command_allocator.Get(), nullptr));
+	ID3D12CommandAllocator* command_allocator = FrameObjects_GetCommandAllocator();
+	ID3D12GraphicsCommandList13* command_list = FrameObjects_GetCommandList();
+	DX_CHECK(command_allocator->Reset());
+	DX_CHECK(command_list->Reset(command_allocator, nullptr));
 
 	UINT frame_index = swapchain->GetCurrentBackBufferIndex();
 
 	CD3DX12_RESOURCE_BARRIER present_to_rtv = CD3DX12_RESOURCE_BARRIER::Transition(back_buffers.at(frame_index).Get(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
-	direct_command_list->ResourceBarrier(1, &present_to_rtv);
+	command_list->ResourceBarrier(1, &present_to_rtv);
 
 	const FLOAT clear_color[4] = { 0.45f, 0.55f, 0.6f, 1.f };
 	const D3D12_RECT rect = {
@@ -175,31 +170,39 @@ void Renderer_Render()
 	};
 
 	D3D12_CPU_DESCRIPTOR_HANDLE rtv_handle = CD3DX12_CPU_DESCRIPTOR_HANDLE(rtv_desc_heap->GetCPUDescriptorHandleForHeapStart(), device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV) * frame_index);
-	direct_command_list->ClearRenderTargetView(rtv_handle, clear_color, 1, &rect);
-	direct_command_list->OMSetRenderTargets(1, &rtv_handle, FALSE, nullptr);
+	command_list->ClearRenderTargetView(rtv_handle, clear_color, 1, &rect);
+	command_list->OMSetRenderTargets(1, &rtv_handle, FALSE, nullptr);
 
-	GUI_Render(direct_command_list.Get());
+	GUI_Render(command_list);
 
 	CD3DX12_RESOURCE_BARRIER rtv_to_present = CD3DX12_RESOURCE_BARRIER::Transition(back_buffers.at(frame_index).Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
-	direct_command_list->ResourceBarrier(1, &rtv_to_present);
-	DX_CHECK_TEST(direct_command_list->Close());
+	command_list->ResourceBarrier(1, &rtv_to_present);
+	DX_CHECK(command_list->Close());
 
-	ID3D12CommandList* command_lists[] = { direct_command_list.Get() };
+	ID3D12CommandList* command_lists[] = { command_list };
 	direct_command_queue1->ExecuteCommandLists(_countof(command_lists), command_lists);
 
 	GUI_RenderMultipleViewports();
 
-	DX_CHECK_TEST(swapchain->Present(1, 0));
-	DX_CHECK_TEST(direct_command_queue1->Signal(direct_queue_fence.Get(), ++direct_fence_value));
+	DX_CHECK(swapchain->Present(1, 0));
 
-	if (direct_queue_fence->GetCompletedValue() < direct_fence_value)
+	ID3D12Fence1* fence = FrameObjects_GetCommandListFence();
+	UINT64 fence_value = FrameObjects_GetCommandListFenceValue();
+	DX_CHECK(direct_command_queue1->Signal(fence, ++fence_value));
+
+	if (fence->GetCompletedValue() < fence_value)
 	{
-		direct_queue_fence->SetEventOnCompletion(direct_fence_value, direct_fence_event);
-		WaitForSingleObject(direct_fence_event, UINT32_MAX);
+		HANDLE event = FrameObjects_GetCommandListFenceEvent();
+
+		fence->SetEventOnCompletion(fence_value, event);
+		WaitForSingleObject(event, UINT32_MAX);
 	}
+
+	FrameObjects_NextFrame();
 }
 
 void Renderer_Destroy()
 {
 	GUI_Destroy();
+	FrameObjects_Destroy();
 }
