@@ -3,6 +3,7 @@
 #include <imgui_impl_win32.h>
 #include <imgui_impl_dx12.h>
 #include <imnodes.h>
+#include <vector>
 
 #include <cstdio>
 
@@ -69,6 +70,8 @@ void GUI_Create(HWND h_wnd, ID3D12Device17* device17, ID3D12CommandQueue1* comma
 	dx12_init_info.SrvDescriptorAllocFn = SRVDesc_Alloc;
 	dx12_init_info.SrvDescriptorFreeFn = SRVDecv_Free;
 	ImGui_ImplDX12_Init(&dx12_init_info);
+
+	ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_ViewportsEnable;
 }
 
 void GUI_Render(ID3D12GraphicsCommandList* command_list)
@@ -123,6 +126,12 @@ void GUI_Render(ID3D12GraphicsCommandList* command_list)
 
 	command_list->SetDescriptorHeaps(1, &srv_heap_data.heap);
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), command_list);
+
+	if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+	{
+		ImGui::UpdatePlatformWindows();
+		ImGui::RenderPlatformWindowsDefault();
+	}
 }
 
 void GUI_Destroy()
