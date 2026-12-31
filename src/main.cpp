@@ -1,4 +1,3 @@
-#include <Windows.h>
 #include <Windowsx.h>
 #include <cstdio>
 #include <imgui.h>

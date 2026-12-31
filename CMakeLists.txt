@@ -31,6 +31,7 @@ endif()
 set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_STANDARD 23)
 set_property(TARGET ${PROJECT_NAME} PROPERTY C_STANDARD 17)
 
+target_precompile_headers(${PROJECT_NAME} PRIVATE <vector> <Windows.h> <d3dx12.h>)
 target_include_directories(${PROJECT_NAME} PRIVATE ../imgui ../imgui/backends ../imnodes ../ImGuiFileDialog ../cglm/include ../cgltf ../stb src/ .)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE winmm imm32 setupapi version d3d11 d3d12 dxgi dxguid dxcompiler rpcrt4)

@@ -3,7 +3,6 @@
 #include <imgui_impl_win32.h>
 #include <imgui_impl_dx12.h>
 #include <imnodes.h>
-#include <vector>
 
 #include <cstdio>
 
@@ -43,7 +42,7 @@ void SRVDecv_Free(ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCRIPTOR_HANDLE cpu
 	std::erase(srv_heap_data.used_indices, used_index);
 }
 
-void GUI_Create(HWND h_wnd, ID3D12Device17* device17, ID3D12CommandQueue1* command_queue, INT num_frames_in_flight)
+void GUI_Create(HWND h_wnd, ID3D12Device17* device, ID3D12CommandQueue1* command_queue, UINT num_frames_in_flight)
 {
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
@@ -56,13 +55,13 @@ void GUI_Create(HWND h_wnd, ID3D12Device17* device17, ID3D12CommandQueue1* comma
 		.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE,
 	};
 
-	device17->CreateDescriptorHeap(&desc_heap_desc, IID_PPV_ARGS(&srv_heap_data.heap));
-	srv_heap_data.handle_size = device17->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+	device->CreateDescriptorHeap(&desc_heap_desc, IID_PPV_ARGS(&srv_heap_data.heap));
+	srv_heap_data.handle_size = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 	srv_heap_data.cpu_start_handle = srv_heap_data.heap->GetCPUDescriptorHandleForHeapStart();
 	srv_heap_data.gpu_start_handle = srv_heap_data.heap->GetGPUDescriptorHandleForHeapStart();
 
 	ImGui_ImplDX12_InitInfo dx12_init_info = {};
-	dx12_init_info.Device = device17;
+	dx12_init_info.Device = device;
 	dx12_init_info.CommandQueue = command_queue;
 	dx12_init_info.NumFramesInFlight = num_frames_in_flight;
 	dx12_init_info.RTVFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
@@ -83,14 +82,13 @@ void GUI_Render(ID3D12GraphicsCommandList* command_list)
 	if (ImGui::BeginMainMenuBar())
 	{
 		ImGui::Text("frame time: %.03f ms\n", 1000 / ImGui::GetIO().Framerate);
-		ImGui::EndMainMenuBar();
 	}
+	ImGui::EndMainMenuBar();
 
 	if (ImGui::Begin("Awesome Panel"))
 	{
-		ImGui::End();
 	}
-
+	ImGui::End();
 
 	if (ImGui::Begin("Node Editor"))
 	{
@@ -117,22 +115,25 @@ void GUI_Render(ID3D12GraphicsCommandList* command_list)
 			ImGui::EndPopup();
 		}
 		ImNodes::EndNodeEditor();
-
-		ImGui::End();
 	}
+	ImGui::End();
 
 	ImGui::EndFrame();
 	ImGui::Render();
 
 	command_list->SetDescriptorHeaps(1, &srv_heap_data.heap);
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), command_list);
+}
 
+void GUI_RenderMultipleViewports()
+{
 	if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
 	{
 		ImGui::UpdatePlatformWindows();
 		ImGui::RenderPlatformWindowsDefault();
 	}
 }
+
 
 void GUI_Destroy()
 {
