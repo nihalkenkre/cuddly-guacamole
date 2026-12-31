@@ -156,11 +156,6 @@ void Renderer_Create(HWND h_wnd)
 	GUI_Create(h_wnd, device17.Get(), direct_command_queue1.Get(), swapchain_desc1.BufferCount);
 }
 
-//void Renderer_Event(SDL_Event* event)
-//{
-//	//GUI_Event(event);
-//}
-
 void Renderer_OnWindowResized(int width, int height)
 {
 	if (width == 0 || height == 0)
@@ -179,7 +174,7 @@ void Renderer_Render()
 	CD3DX12_RESOURCE_BARRIER present_to_rtv = CD3DX12_RESOURCE_BARRIER::Transition(back_buffers3.at(frame_index).Get(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
 	direct_command_list->ResourceBarrier(1, &present_to_rtv);
 
-	const FLOAT clear_color[4] = { static_cast<FLOAT>(rand()) / static_cast<FLOAT>(RAND_MAX), static_cast<FLOAT>(rand()) / static_cast<FLOAT>(RAND_MAX), static_cast<FLOAT>(rand()) / static_cast<FLOAT>(RAND_MAX), 1 };
+	const FLOAT clear_color[4] = { 0.45f, 0.55f, 0.6f, 1.f };
 	const D3D12_RECT rect = {
 		.right = static_cast<LONG>(_width),
 		.bottom = static_cast<LONG>(_height),
@@ -202,11 +197,8 @@ void Renderer_Render()
 
 	DX_CHECK("direct queue signal", direct_command_queue1->Signal(direct_queue_fence1.Get(), ++direct_fence_value));
 
-	if (direct_queue_fence1->GetCompletedValue() < direct_fence_value)
-	{
-		direct_queue_fence1->SetEventOnCompletion(direct_fence_value, direct_fence_event);
-		WaitForSingleObject(direct_fence_event, UINT32_MAX);
-	}
+	direct_queue_fence1->SetEventOnCompletion(direct_fence_value, direct_fence_event);
+	WaitForSingleObject(direct_fence_event, UINT32_MAX);
 }
 
 void Renderer_Destroy()

@@ -70,12 +70,7 @@ void GUI_Create(HWND h_wnd, ID3D12Device17* device17, ID3D12CommandQueue1* comma
 	dx12_init_info.SrvDescriptorFreeFn = SRVDecv_Free;
 	ImGui_ImplDX12_Init(&dx12_init_info);
 }
-//
-//void GUI_Event(SDL_Event* event)
-//{
-//	ImGui_ImplSDL3_ProcessEvent(event);
-//}
-//
+
 void GUI_Render(ID3D12GraphicsCommandList* command_list)
 {
 	ImGui_ImplDX12_NewFrame();

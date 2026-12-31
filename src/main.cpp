@@ -1,34 +1,41 @@
 #include <Windows.h>
 #include <Windowsx.h>
 #include <cstdio>
+#include <imgui.h>
 
 #include "renderer.hpp"
 
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
 LRESULT WndProc(HWND h_wnd, UINT msg, WPARAM w_param, LPARAM l_param)
 {
+	if (ImGui_ImplWin32_WndProcHandler(h_wnd, msg, w_param, l_param))
+		return TRUE;
+	
 	switch (msg)
 	{
 	case WM_QUIT:
 	case WM_CLOSE:
 	case WM_DESTROY:
 		PostQuitMessage(0);
+		return FALSE;
 		break;
 
 	case WM_MOUSEMOVE:
+		return FALSE;
 		break;
 
 	case WM_PAINT:
 		Renderer_Render();
+		return FALSE;
 		break;
 
 	case WM_SIZE:
+		return FALSE;
 		break;
-
-	default:
-		return DefWindowProcA(h_wnd, msg, w_param, l_param);
 	}
 
-	return TRUE;
+	return DefWindowProcA(h_wnd, msg, w_param, l_param);
 }
 
 int main(int argc, char** argv)
