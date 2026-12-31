@@ -1,13 +1,16 @@
 #include "renderer.hpp"
 
 #include <d3dx12.h>
-//#include <d3d12.h>
 #include <dxgi1_6.h>
 #include <wrl.h>
 #include <cstdio>
 #include <ctime>
 #include <vector>
 #include <rpcdce.h>
+
+#include <imgui.h>
+#include <imgui_impl_win32.h>
+#include <imgui_impl_dx12.h>
 
 #include "gui.hpp"
 
@@ -19,7 +22,7 @@ ComPtr<ID3D12InfoQueue1> info_queue1;
 #endif
 ComPtr<IDXGIAdapter4> dxgi_adapter4;
 ComPtr<IDXGIFactory7> dxgi_factory7;
-ComPtr<ID3D12CommandQueue> direct_command_queue1;
+ComPtr<ID3D12CommandQueue1> direct_command_queue1;
 ComPtr<IDXGISwapChain4> swapchain4;
 ComPtr<ID3D12Device17> device17;
 ComPtr<ID3D12DescriptorHeap> rtv_desc_heap;
@@ -28,7 +31,7 @@ ComPtr<ID3D12CommandAllocator> direct_command_allocator;
 ComPtr<ID3D12GraphicsCommandList13> direct_command_list;
 ComPtr<ID3D12Fence1> direct_queue_fence1;
 HANDLE direct_fence_event;
-UINT64 direct_fence_value = 1;
+UINT64 direct_fence_value;
 
 FLOAT _width = 1280;
 FLOAT _height = 720;
@@ -52,51 +55,6 @@ void Renderer_Create(HWND h_wnd)
 {
 	UUID creator_id;
 	UuidCreate(&creator_id);
-
-	//	const DXGI_SWAP_CHAIN_DESC sd = {
-	//		.BufferDesc = {
-	//			.Width = 1280,
-	//			.Height = 720,
-	//			.RefreshRate = {
-	//				.Numerator = 60,
-	//				.Denominator = 1,
-	//			},
-	//			.Format = DXGI_FORMAT_R8G8B8A8_UNORM,
-	//		},
-	//		.SampleDesc = {
-	//			.Count = 1,
-	//			.Quality = 0,
-	//		},
-	//		.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT,
-	//		.BufferCount = 2,
-	//		.OutputWindow = h_wnd,
-	//		.Windowed = true,
-	//		.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD,
-	//		.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH,
-	//	};
-	//
-	//	const D3D_FEATURE_LEVEL feature_levels[2] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0 };
-	//
-	//	D3D_FEATURE_LEVEL feature_level;
-	//	UINT flags = 0;
-	//
-	//#ifdef _DEBUG
-	//	if (SUCCEEDED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_NULL, nullptr, D3D11_CREATE_DEVICE_DEBUG, nullptr, 0, D3D11_SDK_VERSION, nullptr, nullptr, nullptr)))
-	//	{
-	//		flags |= D3D11_CREATE_DEVICE_DEBUG;
-	//	}
-	//#endif
-	//
-	//	DX_CHECK("create device and swapchain", D3D11CreateDeviceAndSwapChain(
-	//		nullptr,
-	//		D3D_DRIVER_TYPE_HARDWARE, nullptr,
-	//		flags,
-	//		feature_levels, _countof(feature_levels),
-	//		D3D11_SDK_VERSION, &sd, &swapchain, &device, &feature_level, &device_context));
-	//
-	//	DX_CHECK("get back buffer", swapchain->GetBuffer(0, IID_PPV_ARGS(&back_buffer)));
-	//	DX_CHECK("create render target view", device->CreateRenderTargetView(back_buffer.Get(), nullptr, &render_target_view));
-	//
 
 	UINT debug_flags = 0;
 #ifdef _DEBUG
@@ -194,6 +152,8 @@ void Renderer_Create(HWND h_wnd)
 	DX_CHECK("create command list", device17->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&direct_command_list)));
 	DX_CHECK("create direct queue fence", device17->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&direct_queue_fence1)));
 	direct_fence_event = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+
+	GUI_Create(h_wnd, device17.Get(), direct_command_queue1.Get(), swapchain_desc1.BufferCount);
 }
 
 //void Renderer_Event(SDL_Event* event)
@@ -205,44 +165,12 @@ void Renderer_OnWindowResized(int width, int height)
 {
 	if (width == 0 || height == 0)
 		return;
-
-	//device_context->OMSetRenderTargets(0, nullptr, nullptr);
-	//device_context->Flush();
-	//back_buffer.Reset();
-	//render_target_view.Reset();
-
-	//DX_CHECK("resize swapchain", swapchain->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, 0));
-	//DX_CHECK("get back buffer", swapchain->GetBuffer(0, IID_PPV_ARGS(&back_buffer)));
-	//DX_CHECK("create render target view", device->CreateRenderTargetView(back_buffer.Get(), nullptr, &render_target_view));
-
 	_width = static_cast<FLOAT>(width);
 	_height = static_cast<FLOAT>(height);
 }
 
 void Renderer_Render()
 {
-	//ID3D11RenderTargetView* render_target_views[1] = {
-	//	render_target_view.Get(),
-	//};
-	//device_context->OMSetRenderTargets(_countof(render_target_views), render_target_views, nullptr);
-
-	//const float clear_color[4] = { rand() / static_cast<float>(RAND_MAX), rand() / static_cast<float>(RAND_MAX), rand() / static_cast<float>(RAND_MAX), 1 };
-	//device_context->ClearRenderTargetView(render_target_view.Get(), clear_color);
-
-	//const D3D11_VIEWPORT viewports[1] = {
-	//	{
-	//		.Width = static_cast<FLOAT>(_width),
-	//		.Height = static_cast<FLOAT>(_height),
-	//		.MaxDepth = 1.f,
-	//	}
-	//};
-
-	//device_context->RSSetViewports(_countof(viewports), viewports);
-
-	//GUI_Render();
-
-	//DX_CHECK("swapchain present", swapchain->Present(1, 0));
-
 	DX_CHECK("reset direct command allocator", direct_command_allocator->Reset());
 	DX_CHECK("reset direct command list", direct_command_list->Reset(direct_command_allocator.Get(), nullptr));
 
@@ -257,7 +185,12 @@ void Renderer_Render()
 		.bottom = static_cast<LONG>(_height),
 	};
 
-	direct_command_list->ClearRenderTargetView(CD3DX12_CPU_DESCRIPTOR_HANDLE(rtv_desc_heap->GetCPUDescriptorHandleForHeapStart(), device17->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV) * frame_index), clear_color, 1, &rect);
+	D3D12_CPU_DESCRIPTOR_HANDLE rtv_handle = CD3DX12_CPU_DESCRIPTOR_HANDLE(rtv_desc_heap->GetCPUDescriptorHandleForHeapStart(), device17->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV) * frame_index);
+	direct_command_list->ClearRenderTargetView(rtv_handle, clear_color, 1, &rect);
+	direct_command_list->OMSetRenderTargets(1, &rtv_handle, FALSE, nullptr);
+
+	GUI_Render(direct_command_list.Get());
+
 	CD3DX12_RESOURCE_BARRIER rtv_to_present = CD3DX12_RESOURCE_BARRIER::Transition(back_buffers3.at(frame_index).Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
 	direct_command_list->ResourceBarrier(1, &rtv_to_present);
 	DX_CHECK("direct command list close", direct_command_list->Close());
@@ -267,15 +200,16 @@ void Renderer_Render()
 
 	DX_CHECK("present", swapchain4->Present(1, 0));
 
-	DX_CHECK("direct queue signal", direct_command_queue1->Signal(direct_queue_fence1.Get(), direct_fence_value));
+	DX_CHECK("direct queue signal", direct_command_queue1->Signal(direct_queue_fence1.Get(), ++direct_fence_value));
 
-	direct_queue_fence1->SetEventOnCompletion(direct_fence_value, direct_fence_event);
-	++direct_fence_value;
-
-	WaitForSingleObject(direct_fence_event, UINT32_MAX);
+	if (direct_queue_fence1->GetCompletedValue() < direct_fence_value)
+	{
+		direct_queue_fence1->SetEventOnCompletion(direct_fence_value, direct_fence_event);
+		WaitForSingleObject(direct_fence_event, UINT32_MAX);
+	}
 }
 
 void Renderer_Destroy()
 {
-	//GUI_Destroy();
+	GUI_Destroy();
 }

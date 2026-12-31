@@ -19,13 +19,13 @@ source_group("Common" FILES ${COMMON_SRCS})
 
 add_executable(${PROJECT_NAME} ${PROJECT_SRCS} ${IMGUI_SRCS} ${IMGUI_FILE_DLG_SRCS} ${IMNODES_SRCS} ${HLSL_SRCS} ${COMMON_SRCS})
 
-add_compile_definitions(SDL_MAIN_USE_CALLBACKS _HAS_EXCEPTION=0 _CRT_SECURE_NO_WARNINGS WIN32_LEAN_AND_MEAN NOMINMAX)
+add_compile_definitions(_HAS_EXCEPTION=0 _CRT_SECURE_NO_WARNINGS WIN32_LEAN_AND_MEAN NOMINMAX)
 
 if (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
-   target_compile_options(${PROJECT_NAME} PRIVATE "/EHs-" "/EHc-" "/GR-")
+   target_compile_options(${PROJECT_NAME} PRIVATE "/GR-")
    add_compile_definitions(VK_USE_PLATFORM_WIN32_KHR)
 elseif (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-   target_compile_options(${PROJECT_NAME} PRIVATE "-fno-exceptions" "-fno-rtti")
+   target_compile_options(${PROJECT_NAME} PRIVATE "-fno-rtti")
 endif()
 
 set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_STANDARD 23)
