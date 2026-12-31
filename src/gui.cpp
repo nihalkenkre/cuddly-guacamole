@@ -3,9 +3,9 @@
 #include <imgui_impl_win32.h>
 #include <imgui_impl_dx12.h>
 #include <imnodes.h>
-
 #include <cstdio>
 
+using Microsoft::WRL::ComPtr;
 constexpr UINT NUM_DESCRIPTORS = 1000;
 
 struct SRVHeap
@@ -14,7 +14,7 @@ struct SRVHeap
 	D3D12_GPU_DESCRIPTOR_HANDLE gpu_start_handle;
 
 	std::vector<UINT> used_indices;
-	ID3D12DescriptorHeap* heap; // avoiding ComPtr since it is only one variable and having to include wrl.h would be overkill ??
+	ComPtr<ID3D12DescriptorHeap> heap;
 	UINT handle_size = 0;
 };
 
@@ -65,7 +65,7 @@ void GUI_Create(HWND h_wnd, ID3D12Device17* device, ID3D12CommandQueue1* command
 	dx12_init_info.CommandQueue = command_queue;
 	dx12_init_info.NumFramesInFlight = num_frames_in_flight;
 	dx12_init_info.RTVFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
-	dx12_init_info.SrvDescriptorHeap = srv_heap_data.heap;
+	dx12_init_info.SrvDescriptorHeap = srv_heap_data.heap.Get();
 	dx12_init_info.SrvDescriptorAllocFn = SRVDesc_Alloc;
 	dx12_init_info.SrvDescriptorFreeFn = SRVDecv_Free;
 	ImGui_ImplDX12_Init(&dx12_init_info);
@@ -121,7 +121,7 @@ void GUI_Render(ID3D12GraphicsCommandList* command_list)
 	ImGui::EndFrame();
 	ImGui::Render();
 
-	command_list->SetDescriptorHeaps(1, &srv_heap_data.heap);
+	command_list->SetDescriptorHeaps(1, srv_heap_data.heap.GetAddressOf());
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), command_list);
 }
 
@@ -137,8 +137,6 @@ void GUI_RenderMultipleViewports()
 
 void GUI_Destroy()
 {
-	srv_heap_data.heap->Release();
-
 	ImGui_ImplDX12_Shutdown();
 	ImGui_ImplWin32_Shutdown();
 	ImNodes::DestroyContext();
