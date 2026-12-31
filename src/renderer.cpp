@@ -19,6 +19,7 @@ using Microsoft::WRL::ComPtr;
 ComPtr<ID3D12Debug6> debug_controller;
 ComPtr<ID3D12InfoQueue1> info_queue;
 #endif
+
 ComPtr<IDXGIAdapter4> dxgi_adapter;
 ComPtr<IDXGIFactory7> dxgi_factory;
 ComPtr<ID3D12CommandQueue1> direct_command_queue1;
@@ -29,6 +30,8 @@ std::vector<ComPtr<ID3D12Resource3>> back_buffers;
 
 FLOAT _width = 1280;
 FLOAT _height = 720;
+
+#define SWAPCHAIN_BUFFER_COUNT 2
 
 extern "C" { __declspec(dllexport) extern const UINT D3D12SDKVersion = 621; }
 extern "C" { __declspec(dllexport) extern const char* D3D12SDKPath = ".\\D3D12\\"; }
@@ -76,11 +79,10 @@ void Renderer_Create(HWND h_wnd)
 
 	DX_CHECK(device->CreateCommandQueue1(&command_queue_desc, creator_id, IID_PPV_ARGS(&direct_command_queue1)));
 
-	UINT swapchain_flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
-
 	BOOL is_tearing_supported = FALSE;
 	DX_CHECK(dxgi_factory->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &is_tearing_supported, sizeof(is_tearing_supported)));
 
+	UINT swapchain_flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
 	if (is_tearing_supported)
 	{
 		swapchain_flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
@@ -96,7 +98,7 @@ void Renderer_Create(HWND h_wnd)
 			.Quality = 0,
 		},
 		.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT,
-		.BufferCount = 2,
+		.BufferCount = SWAPCHAIN_BUFFER_COUNT,
 		.Scaling = DXGI_SCALING_NONE,
 		.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD,
 		.Flags = swapchain_flags,
@@ -145,6 +147,29 @@ void Renderer_OnWindowResized(int width, int height)
 {
 	if (width == 0 || height == 0)
 		return;
+
+	HRESULT result = 0;
+	back_buffers.clear();
+
+	DXGI_SWAP_CHAIN_DESC1 desc;
+
+	DX_CHECK(swapchain->GetDesc1(&desc));
+	DX_CHECK(swapchain->ResizeBuffers(SWAPCHAIN_BUFFER_COUNT, width, height, desc.Format, desc.Flags));
+	
+	UINT rtv_desc_size = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+	D3D12_CPU_DESCRIPTOR_HANDLE rtv_desc_hnd = rtv_desc_heap->GetCPUDescriptorHandleForHeapStart();
+
+	for (UINT i = 0; i < desc.BufferCount; ++i)
+	{
+		ComPtr<ID3D12Resource3> back_buffer;
+		DX_CHECK(swapchain->GetBuffer(i, IID_PPV_ARGS(&back_buffer)));
+
+		device->CreateRenderTargetView(back_buffer.Get(), nullptr, rtv_desc_hnd);
+
+		rtv_desc_hnd.ptr += rtv_desc_size;
+		back_buffers.push_back(back_buffer);
+	}
+
 	_width = static_cast<FLOAT>(width);
 	_height = static_cast<FLOAT>(height);
 }
@@ -195,7 +220,7 @@ void Renderer_Render()
 		HANDLE event = FrameObjects_GetCommandListFenceEvent();
 
 		fence->SetEventOnCompletion(fence_value, event);
-		WaitForSingleObject(event, UINT32_MAX);
+		WaitForSingleObject(event, INFINITE);
 	}
 
 	FrameObjects_NextFrame();

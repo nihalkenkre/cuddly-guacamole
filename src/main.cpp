@@ -10,7 +10,7 @@ LRESULT WndProc(HWND h_wnd, UINT msg, WPARAM w_param, LPARAM l_param)
 {
 	if (ImGui_ImplWin32_WndProcHandler(h_wnd, msg, w_param, l_param))
 		return TRUE;
-	
+
 	switch (msg)
 	{
 	case WM_QUIT:
@@ -18,20 +18,17 @@ LRESULT WndProc(HWND h_wnd, UINT msg, WPARAM w_param, LPARAM l_param)
 	case WM_DESTROY:
 		PostQuitMessage(0);
 		return FALSE;
-		break;
 
 	case WM_MOUSEMOVE:
 		return FALSE;
-		break;
 
 	case WM_PAINT:
 		Renderer_Render();
 		return FALSE;
-		break;
 
 	case WM_SIZE:
+		Renderer_OnWindowResized(LOWORD(l_param), HIWORD(l_param));
 		return FALSE;
-		break;
 	}
 
 	return DefWindowProcA(h_wnd, msg, w_param, l_param);

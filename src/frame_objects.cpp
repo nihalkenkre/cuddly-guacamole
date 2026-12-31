@@ -66,4 +66,8 @@ void FrameObjects_NextFrame()
 
 void FrameObjects_Destroy()
 {
+	for (UINT i = 0; i < command_list_fence_events.size(); i++)
+	{
+		CloseHandle(command_list_fence_events.at(i));
+	}
 }

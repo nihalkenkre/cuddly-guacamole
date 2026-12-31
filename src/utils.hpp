@@ -3,4 +3,4 @@
 #define DX_CHECK(expr) \
     result = expr; \
     if (FAILED(result)) \
-        printf("%s failed with %d at %s:%d\n", #expr, result, __FILE__, __LINE__);
+        printf("%s failed with %x at %s:%d\n", #expr, result, __FILE__, __LINE__);
