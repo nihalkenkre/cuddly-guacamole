@@ -138,7 +138,7 @@ void Renderer_Create(HWND h_wnd)
 		back_buffers.push_back(back_buffer);
 	}
 
-	FrameObjects_Create(device.Get(), swapchain_desc1.BufferCount + 10);
+	FrameObjects_Create(device.Get(), swapchain_desc1.BufferCount);
 
 	GUI_Create(h_wnd, device.Get(), direct_command_queue1.Get(), swapchain_desc1.BufferCount);
 }
@@ -149,13 +149,26 @@ void Renderer_OnWindowResized(int width, int height)
 		return;
 
 	HRESULT result = 0;
+
+	ID3D12Fence1* fence = FrameObjects_GetCommandListFence();
+	UINT64 fence_value = FrameObjects_GetCommandListFenceValue();
+	DX_CHECK(direct_command_queue1->Signal(fence, ++fence_value));
+
+	if (fence->GetCompletedValue() < fence_value)
+	{
+		HANDLE event = FrameObjects_GetCommandListFenceEvent();
+
+		fence->SetEventOnCompletion(fence_value, event);
+		WaitForSingleObject(event, INFINITE);
+	}
+
 	back_buffers.clear();
 
 	DXGI_SWAP_CHAIN_DESC1 desc;
 
 	DX_CHECK(swapchain->GetDesc1(&desc));
 	DX_CHECK(swapchain->ResizeBuffers(SWAPCHAIN_BUFFER_COUNT, width, height, desc.Format, desc.Flags));
-	
+
 	UINT rtv_desc_size = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 	D3D12_CPU_DESCRIPTOR_HANDLE rtv_desc_hnd = rtv_desc_heap->GetCPUDescriptorHandleForHeapStart();
 
@@ -178,9 +191,21 @@ void Renderer_Render()
 {
 	HRESULT result = 0;
 
+	ID3D12Fence1* fence = FrameObjects_GetCommandListFence();
+	UINT64 fence_value = FrameObjects_GetCommandListFenceValue();
+	DX_CHECK(direct_command_queue1->Signal(fence, ++fence_value));
+
+	if (fence->GetCompletedValue() < fence_value)
+	{
+		HANDLE event = FrameObjects_GetCommandListFenceEvent();
+
+		fence->SetEventOnCompletion(fence_value, event);
+		WaitForSingleObject(event, INFINITE);
+	}
+
 	ID3D12CommandAllocator* command_allocator = FrameObjects_GetCommandAllocator();
-	ID3D12GraphicsCommandList13* command_list = FrameObjects_GetCommandList();
 	DX_CHECK(command_allocator->Reset());
+	ID3D12GraphicsCommandList13* command_list = FrameObjects_GetCommandList();
 	DX_CHECK(command_list->Reset(command_allocator, nullptr));
 
 	UINT frame_index = swapchain->GetCurrentBackBufferIndex();
@@ -207,9 +232,14 @@ void Renderer_Render()
 	ID3D12CommandList* command_lists[] = { command_list };
 	direct_command_queue1->ExecuteCommandLists(_countof(command_lists), command_lists);
 
-	GUI_RenderMultipleViewports();
-
 	DX_CHECK(swapchain->Present(1, 0));
+
+	FrameObjects_NextFrame();
+}
+
+void Renderer_Destroy()
+{
+	HRESULT result = 0;
 
 	ID3D12Fence1* fence = FrameObjects_GetCommandListFence();
 	UINT64 fence_value = FrameObjects_GetCommandListFenceValue();
@@ -223,11 +253,6 @@ void Renderer_Render()
 		WaitForSingleObject(event, INFINITE);
 	}
 
-	FrameObjects_NextFrame();
-}
-
-void Renderer_Destroy()
-{
 	GUI_Destroy();
 	FrameObjects_Destroy();
 }

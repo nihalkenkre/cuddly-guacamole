@@ -123,17 +123,13 @@ void GUI_Render(ID3D12GraphicsCommandList* command_list)
 
 	command_list->SetDescriptorHeaps(1, srv_heap_data.heap.GetAddressOf());
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), command_list);
-}
 
-void GUI_RenderMultipleViewports()
-{
 	if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
 	{
 		ImGui::UpdatePlatformWindows();
 		ImGui::RenderPlatformWindowsDefault();
 	}
 }
-
 
 void GUI_Destroy()
 {
