@@ -94,8 +94,6 @@ void GUI_Render(ID3D12GraphicsCommandList* command_list)
 	{
 		ImNodes::BeginNodeEditor();
 
-		//SceneGraph_Display();
-
 		if (ImNodes::IsEditorHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
 		{
 			ImGui::OpenPopup("NodesTypes");
@@ -105,11 +103,9 @@ void GUI_Render(ID3D12GraphicsCommandList* command_list)
 		{
 			if (ImGui::Selectable("Basic Shapes"))
 			{
-				//SceneGraph_AddBasicShapeNode(ImGui::GetMousePos());
 			}
 			if (ImGui::Selectable("GLTF"))
 			{
-				//SceneGraph_AddGLTFNode(ImGui::GetMousePos());
 			}
 
 			ImGui::EndPopup();

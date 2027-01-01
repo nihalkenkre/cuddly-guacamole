@@ -30,6 +30,7 @@ std::vector<ComPtr<ID3D12Resource3>> back_buffers;
 
 FLOAT _width = 1280;
 FLOAT _height = 720;
+BOOL is_tearing_supported = FALSE;
 
 #define SWAPCHAIN_BUFFER_COUNT 2
 
@@ -79,7 +80,6 @@ void Renderer_Create(HWND h_wnd)
 
 	DX_CHECK(device->CreateCommandQueue1(&command_queue_desc, creator_id, IID_PPV_ARGS(&direct_command_queue1)));
 
-	BOOL is_tearing_supported = FALSE;
 	DX_CHECK(dxgi_factory->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &is_tearing_supported, sizeof(is_tearing_supported)));
 
 	UINT swapchain_flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
@@ -232,7 +232,7 @@ void Renderer_Render()
 	ID3D12CommandList* command_lists[] = { command_list };
 	direct_command_queue1->ExecuteCommandLists(_countof(command_lists), command_lists);
 
-	DX_CHECK(swapchain->Present(1, 0));
+	DX_CHECK(swapchain->Present(is_tearing_supported ? 0 : 1, is_tearing_supported ? DXGI_PRESENT_ALLOW_TEARING : 0));
 
 	FrameObjects_NextFrame();
 }
